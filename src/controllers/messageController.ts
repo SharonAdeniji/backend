@@ -16,7 +16,27 @@ export const submitMessage = async (req: Request, res: Response) => {
       message,
     })
 
-    await newMessage.save()
+        // Try to email the message to the configured recipient (TO_EMAIL or owner email)
+        const TO_EMAIL = process.env.TO_EMAIL || 'sharonadeniji06@gmail.com'
+        const subjectLine = subject || `New message from ${name}`
+        const bodyText = `Name: ${name}\nEmail: ${email}\nSubject: ${subjectLine}\n\nMessage:\n${message}`
+
+        try {
+          const result = await sendMail({
+            to: TO_EMAIL,
+            subject: `[Portfolio] ${subjectLine}`,
+            text: bodyText,
+            html: `<p><strong>Name:</strong> ${name}</p><p><strong>Email:</strong> ${email}</p><p><strong>Subject:</strong> ${subjectLine}</p><hr/><p>${message}</p>`,
+          })
+
+          if (result) {
+            console.log('Email sent:', result)
+          }
+        } catch (mailErr) {
+          console.error('Failed to send notification email:', mailErr)
+        }
+
+        res.status(201).json({ message: 'Message sent successfully' })
     res.status(201).json({ message: 'Message sent successfully' })
   } catch (error) {
     res.status(500).json({ error: 'Failed to submit message' })
